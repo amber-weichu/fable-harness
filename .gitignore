@@ -1,6 +1,10 @@
 # hook 觸發 marker（e2e 測試用，專案守則：不進版控）
 .claude/hooks/.last_*
 
+# gate fail-open 屍檢遙測（含本機例外訊息，不進版控）
+.claude/hooks/.gate_fail
+.claude/hooks/.gate_fail.lock
+
 # Python
 __pycache__/
 *.pyc
@@ -11,3 +15,6 @@ __pycache__/
 
 # 改檔前時間戳備份（含舊版規則原文，不進版控）
 *.bak.*
+
+# goal gate 的本機狀態（連敗計數與擱置清單，每台機器不同）
+.fable/

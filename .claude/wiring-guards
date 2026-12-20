@@ -1,0 +1,28 @@
+# 這個 repo 自己的接線守衛（組件 4；用法見 INSTALL.md 步驟 10）
+#
+# 只放「斷言某個東西在執行路徑上」的檢查，不放功能測試——整份清單要留在秒的
+# 量級，慢的閘門會被繞過，而被繞過的閘門等於沒有。全套測試太慢；這裡只列幾條
+# 通則守衛，整份實測約 8 秒（2026-10-18，三行），各行耗時寫在該行上方。第一行是：
+#
+#   D9  .claude/hooks/ 下每一支 Claude hook 都必須出現在健檢清單裡
+#       ——少一支，那支 hook 對健檢就是隱形的
+#   D11 INSTALL.md 步驟 5 的六列註冊表必須與健檢清單逐項相同
+#       ——文件與程式碼漂移時，兩邊都不會叫
+#
+# 全套回歸仍是 push 前的責任，本閘只保證「接線」這一類不會漏。
+#
+# 為什麼這個 repo 自己也要接：它到 v1.3.0 為止都在守別人、自己沒接線——
+# 而「做了沒接線」正是這道閘存在的理由。
+
+# 先決定直譯器再跑，不用 `A || B`：後者在兩個直譯器裝的套件不同時，會讓
+# 「前者紅、後者綠」變成整行綠，而且紅燈路徑要跑兩次（實測 2.3 倍）。
+PY=$(command -v python3 || command -v python); "$PY" -m pytest tests/test_fable_doctor.py -q -k "d9 or d11"
+# 發佈交易必須在執行路徑上（RG12／RG13，約 0.3 秒）：文件要把發佈導向
+# scripts/release.py，而且那支腳本要真的跑得起來。少了這條，發佈閘可以寫得
+# 很完整卻從來沒有人走過它——那正是這道閘存在的理由。
+PY=$(command -v python3 || command -v python); "$PY" -m pytest tests/test_release_gate.py -q -k "rg12 or rg13"
+# 薄殼不得再信一支「什麼都沒做也回 0」的 runner（約 2.5 秒）：薄殼擋得住被掏空的
+# runner（B01，任何綠守衛都不得靠它放行），正常 runner 仍出具回報而能 commit（B03）。
+# 少了前者，把 main 上的 runner 改成 `exit 0` 的 commit 會讓所有裝了薄殼的 repo 靜默失守；
+# 少了後者，守衛會因為 runner 不出具回報而把全部 commit 擋死。
+PY=$(command -v python3 || command -v python); "$PY" -m pytest tests/test_precommit_shell.py -q -k "(test_b01 and (exit0 or echo_receipt_stdout) and true) or test_b03"
